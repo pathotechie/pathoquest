@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pathology Quest · Image prep</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<style>
+.drop{border:3px dashed var(--hx);border-radius:18px;padding:36px 18px;text-align:center;background:var(--card);font-weight:600}
+.drop.over{background:var(--eo)}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin:16px 0}
+label{display:grid;gap:4px;font-weight:600}
+input,select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:2px solid var(--line);padding:6px 10px;background:var(--card);color:var(--ink)}
+.out{display:grid;gap:8px;margin-top:16px}
+.out div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--card);border-radius:12px;padding:10px 14px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="../index.html" style="text-decoration:none"><span class="logo">PQ</span><span><b>Image prep</b><small>Compress and rename before uploading</small></span></a></div></header>
+<main class="wrap">
+  <p>Pick the topic and module, drop your photos, then download the renamed files and upload them to the <b>images</b> folder on GitHub. Copy each new filename into the Sheet's <b>image</b> column. Nothing leaves your computer.</p>
+  <p class="note">De-identify first: crop out labels, accession numbers and names.</p>
+  <div class="fields">
+    <label>Topic <input id="topic" value="Breast"></label>
+    <label>Module <select id="module"><option value="image">Image spotter</option><option value="gross">Gross spotter</option><option value="ihc">IHC Detective</option><option value="mcq">MCQ</option></select></label>
+    <label>Start number <input id="start" type="number" min="1" value="1"></label>
+  </div>
+  <label class="drop" id="drop">Drop images here or tap to choose<input id="files" type="file" accept="image/*" multiple hidden></label>
+  <div class="out" id="out"></div>
+</main>
+<script type="module">
+import { fileNameFor, compressToWebP } from '../js/prep.js';
+const $ = id => document.getElementById(id), out = $('out'), drop = $('drop');
+async function handle(files) {
+  let n = +$('start').value || 1;
+  for (const f of [...files].filter(f => f.type.startsWith('image/'))) {
+    const name = fileNameFor($('topic').value, $('module').value, n++);
+    const row = document.createElement('div'); row.textContent = `${f.name} → working…`; out.prepend(row);
+    try {
+      const blob = await compressToWebP(f);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.textContent = `Download ${name}`;
+      row.textContent = `${f.name} → ${name} (${Math.round(blob.size / 1024)} KB) `; row.append(a);
+    } catch { row.textContent = `${f.name}: could not read this image`; }
+  }
+  $('start').value = n;
+}
+$('files').onchange = e => handle(e.target.files);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); handle(e.dataTransfer.files); };
+</script>
+</body>
+</html>
